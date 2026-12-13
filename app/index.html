@@ -840,31 +840,34 @@ async function prepararFirebase() {
       dejarDeEscuchar = null;
     }
 
-    if (!nuevoUsuario) {
-      pintarCuenta();
-      return;
-    }
-
-    // Al entrar: si la cuenta no tiene lista, se suben las tareas locales.
-    const referencia = refDocumento(nuevoUsuario.uid);
-    const instantanea = await dbMod.getDoc(referencia);
-    if (!instantanea.exists() && tareas.length) {
-      try { await escribirEnNube(tareas); } catch (e) { /* sin permiso o sin red */ }
-    }
-
-    dejarDeEscuchar = dbMod.onSnapshot(
-      referencia,
-      (documento) => {
-        if (escribiendo || !documento.exists()) return;
-        const datos = documento.data();
-        if (datos && Array.isArray(datos.tareas)) {
-          cambiarTareas(datos.tareas);
-        }
-      },
-      () => mostrar("No pude leer tus tareas de la cuenta.")
-    );
-
+    // La pantalla cambia primero: aunque la base de datos falle, el perfil
+    // y el nombre de la cuenta ya se ven.
     pintarCuenta();
+
+    if (!nuevoUsuario) return;
+
+    try {
+      // Al entrar: si la cuenta no tiene lista, se suben las tareas locales.
+      const referencia = refDocumento(nuevoUsuario.uid);
+      const instantanea = await dbMod.getDoc(referencia);
+      if (!instantanea.exists() && tareas.length) {
+        try { await escribirEnNube(tareas); } catch (e) { /* sin permiso o sin red */ }
+      }
+
+      dejarDeEscuchar = dbMod.onSnapshot(
+        referencia,
+        (documento) => {
+          if (escribiendo || !documento.exists()) return;
+          const datos = documento.data();
+          if (datos && Array.isArray(datos.tareas)) {
+            cambiarTareas(datos.tareas);
+          }
+        },
+        () => mostrar("No pude leer tus tareas de la cuenta.")
+      );
+    } catch (e) {
+      mostrar("No pude leer tus tareas de la cuenta.");
+    }
   });
 
   pintarCuenta();
