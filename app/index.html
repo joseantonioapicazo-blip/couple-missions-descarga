@@ -24,27 +24,30 @@
   header {
     background: var(--verde);
     color: #fff;
-    padding: 16px 20px;
-    font-size: 20px;
-    font-weight: 600;
-    letter-spacing: .2px;
+    padding: 12px 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 10px;
     position: sticky;
     top: 0;
     z-index: 5;
   }
+  header .titulo { font-size: 20px; font-weight: 600; letter-spacing: .2px; }
+  header .derecha { display: flex; align-items: center; gap: 6px; }
   header button {
     background: transparent;
     border: 0;
     color: #fff;
+    font: inherit;
     font-size: 15px;
-    padding: 6px 10px;
+    padding: 8px 12px;
     border-radius: 20px;
     cursor: pointer;
+    white-space: nowrap;
   }
   header button:active { background: rgba(255,255,255,.18); }
+  header button.solido { background: #fff; color: var(--verde); font-weight: 600; }
   main { padding: 16px; max-width: 640px; margin: 0 auto; }
   .alta { display: flex; gap: 8px; align-items: stretch; }
   .alta input {
@@ -76,7 +79,6 @@
     gap: 12px;
     padding: 14px 4px;
     border-bottom: 1px solid var(--borde);
-    background: transparent;
   }
   li .marca {
     flex: 0 0 auto;
@@ -116,7 +118,17 @@
   }
   li .borrar:active { background: #F3E7E5; }
   .vacio { color: var(--gris); padding: 28px 4px; }
-  .pie { text-align: center; color: var(--gris); font-size: 13px; padding: 24px 0 32px; }
+  .nota {
+    margin: 20px 0 0;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #F1EDEA;
+    color: #4A4644;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .nota b { color: var(--texto); }
+  .pie { text-align: center; color: var(--gris); font-size: 13px; padding: 20px 0 32px; }
   .aviso {
     position: fixed;
     left: 50%;
@@ -134,12 +146,16 @@
     text-align: center;
   }
   .aviso.visible { opacity: 1; }
+  .oculto { display: none !important; }
 </style>
 </head>
 <body>
 <header>
-  <span>Couple Missions</span>
-  <button id="sincronizar" title="Recargar">Recargar</button>
+  <span class="titulo">Couple Missions</span>
+  <div class="derecha">
+    <button id="recargar" title="Volver a cargar la página">Recargar</button>
+    <button id="cuenta" class="solido oculto">Entrar</button>
+  </div>
 </header>
 
 <main>
@@ -150,120 +166,308 @@
 
   <ul id="lista"></ul>
   <p class="vacio" id="vacio">No tienes tareas. Escribe una arriba y pulsa Añadir.</p>
-  <p class="pie">Tus tareas se guardan en este dispositivo.</p>
+
+  <p class="nota oculto" id="nota"></p>
+  <p class="pie" id="pie">Tus tareas se guardan en este dispositivo.</p>
 </main>
 
 <div class="aviso" id="aviso"></div>
 
-<script>
-(function () {
-  "use strict";
+<script type="module">
+/* ------------------------------------------------------------------
+   1) CONFIGURACIÓN DE FIREBASE
+   Pega aquí los datos de tu proyecto de Firebase (Consola > Configuración
+   del proyecto > Tus apps > Configuración del SDK).
+   Mientras esté vacío, la app funciona como antes: tareas solo en este
+   dispositivo, sin cuentas.
+------------------------------------------------------------------ */
+const CONFIG_FIREBASE = {
+  apiKey: "",
+  authDomain: "",
+  projectId: "",
+  storageBucket: "",
+  messagingSenderId: "",
+  appId: ""
+};
 
-  var CLAVE = "couple-missions-tareas-v1";
-  var lista = document.getElementById("lista");
-  var vacio = document.getElementById("vacio");
-  var entrada = document.getElementById("entrada");
-  var anadir = document.getElementById("anadir");
-  var formulario = document.getElementById("formulario");
-  var botonSincronizar = document.getElementById("sincronizar");
-  var aviso = document.getElementById("aviso");
-  var tareas = [];
+const FUENTE_APP = "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+const FUENTE_AUTH = "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+const FUENTE_DB = "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
-  function cargar() {
-    try {
-      var crudo = localStorage.getItem(CLAVE);
-      var datos = crudo ? JSON.parse(crudo) : [];
-      tareas = Array.isArray(datos) ? datos.filter(function (t) {
-        return t && typeof t.texto === "string";
-      }) : [];
-    } catch (e) {
-      tareas = [];
-    }
+const CONFIGURADO = Boolean(CONFIG_FIREBASE.apiKey && CONFIG_FIREBASE.projectId);
+
+/* ------------------------------------------------------------------
+   2) Elementos y estado
+------------------------------------------------------------------ */
+const CLAVE_LOCAL = "couple-missions-tareas-v1";
+const lista = document.getElementById("lista");
+const vacio = document.getElementById("vacio");
+const entrada = document.getElementById("entrada");
+const anadir = document.getElementById("anadir");
+const formulario = document.getElementById("formulario");
+const botonRecargar = document.getElementById("recargar");
+const botonCuenta = document.getElementById("cuenta");
+const nota = document.getElementById("nota");
+const pie = document.getElementById("pie");
+const aviso = document.getElementById("aviso");
+
+let tareas = [];
+let usuario = null;
+let guardarEnNube = null;   // función para escribir en la base de datos
+let cerrarSesion = null;    // función para salir de la cuenta
+let escribiendo = false;    // evita bucles con la escucha de cambios
+
+/* ------------------------------------------------------------------
+   3) Guardado local (siempre) y en la nube (si hay cuenta)
+------------------------------------------------------------------ */
+function cargarLocal() {
+  try {
+    const crudo = localStorage.getItem(CLAVE_LOCAL);
+    const datos = crudo ? JSON.parse(crudo) : [];
+    tareas = Array.isArray(datos) ? datos.filter((t) => t && typeof t.texto === "string") : [];
+  } catch (e) {
+    tareas = [];
   }
+}
 
-  function guardar() {
-    try {
-      localStorage.setItem(CLAVE, JSON.stringify(tareas));
-    } catch (e) {
-      mostrar("No pude guardar en el dispositivo.");
-    }
+function guardarLocal() {
+  try {
+    localStorage.setItem(CLAVE_LOCAL, JSON.stringify(tareas));
+  } catch (e) {
+    mostrar("No pude guardar en el dispositivo.");
   }
+}
 
-  function mostrar(texto) {
-    aviso.textContent = texto;
-    aviso.classList.add("visible");
-    setTimeout(function () { aviso.classList.remove("visible"); }, 2200);
+function guardar() {
+  guardarLocal();
+  if (usuario && guardarEnNube) {
+    guardarEnNube(tareas).catch(() => mostrar("No pude guardar en tu cuenta."));
   }
+}
 
-  function nuevoId() {
-    var mayor = 0;
-    tareas.forEach(function (t) { if (t.id > mayor) { mayor = t.id; } });
-    return mayor + 1;
-  }
+function mostrar(texto) {
+  aviso.textContent = texto;
+  aviso.classList.add("visible");
+  clearTimeout(mostrar.tiempo);
+  mostrar.tiempo = setTimeout(() => aviso.classList.remove("visible"), 2400);
+}
 
-  function pintar() {
-    lista.innerHTML = "";
-    tareas.forEach(function (tarea) {
-      var fila = document.createElement("li");
-      if (tarea.hecha) { fila.className = "hecha"; }
+function nuevoId() {
+  let mayor = 0;
+  tareas.forEach((t) => { if (t.id > mayor) mayor = t.id; });
+  return mayor + 1;
+}
 
-      var marca = document.createElement("button");
-      marca.className = "marca";
-      marca.type = "button";
-      marca.setAttribute("aria-label", tarea.hecha ? "Marcar como pendiente" : "Marcar como hecha");
-      marca.addEventListener("click", function () {
-        tarea.hecha = !tarea.hecha;
-        guardar();
-        pintar();
-      });
+/* ------------------------------------------------------------------
+   4) Dibujar la lista
+------------------------------------------------------------------ */
+function pintar() {
+  lista.innerHTML = "";
+  tareas.forEach((tarea) => {
+    const fila = document.createElement("li");
+    if (tarea.hecha) fila.className = "hecha";
 
-      var texto = document.createElement("span");
-      texto.className = "texto";
-      texto.textContent = tarea.texto;
-
-      var borrar = document.createElement("button");
-      borrar.className = "borrar";
-      borrar.type = "button";
-      borrar.textContent = "\u00D7";
-      borrar.setAttribute("aria-label", "Borrar tarea");
-      borrar.addEventListener("click", function () {
-        tareas = tareas.filter(function (t) { return t.id !== tarea.id; });
-        guardar();
-        pintar();
-      });
-
-      fila.appendChild(marca);
-      fila.appendChild(texto);
-      fila.appendChild(borrar);
-      lista.appendChild(fila);
+    const marca = document.createElement("button");
+    marca.className = "marca";
+    marca.type = "button";
+    marca.setAttribute("aria-label", tarea.hecha ? "Marcar como pendiente" : "Marcar como hecha");
+    marca.addEventListener("click", () => {
+      tarea.hecha = !tarea.hecha;
+      guardar();
+      pintar();
     });
-    vacio.style.display = tareas.length ? "none" : "block";
+
+    const texto = document.createElement("span");
+    texto.className = "texto";
+    texto.textContent = tarea.texto;
+
+    const borrar = document.createElement("button");
+    borrar.className = "borrar";
+    borrar.type = "button";
+    borrar.textContent = "\u00D7";
+    borrar.setAttribute("aria-label", "Borrar tarea");
+    borrar.addEventListener("click", () => {
+      tareas = tareas.filter((t) => t.id !== tarea.id);
+      guardar();
+      pintar();
+    });
+
+    fila.appendChild(marca);
+    fila.appendChild(texto);
+    fila.appendChild(borrar);
+    lista.appendChild(fila);
+  });
+  vacio.style.display = tareas.length ? "none" : "block";
+}
+
+function cambiarTareas(nuevas) {
+  tareas = Array.isArray(nuevas) ? nuevas.filter((t) => t && typeof t.texto === "string") : [];
+  guardarLocal();
+  pintar();
+}
+
+/* ------------------------------------------------------------------
+   5) Interfaz de la cuenta
+------------------------------------------------------------------ */
+function pintarCuenta() {
+  botonCuenta.classList.remove("oculto");
+
+  if (!CONFIGURADO) {
+    botonCuenta.classList.add("oculto");
+    nota.classList.add("oculto");
+    pie.textContent = "Tus tareas se guardan en este dispositivo.";
+    return;
   }
 
-  formulario.addEventListener("submit", function (evento) {
-    evento.preventDefault();
-    var limpio = entrada.value.trim();
-    if (!limpio) { return; }
-    tareas.push({ id: nuevoId(), texto: limpio, hecha: false });
-    entrada.value = "";
-    anadir.disabled = true;
-    guardar();
-    pintar();
-    entrada.focus();
-  });
+  if (usuario) {
+    const nombre = usuario.displayName || usuario.email || "tu cuenta";
+    botonCuenta.textContent = "Salir";
+    botonCuenta.title = "Cuenta: " + nombre;
+    nota.classList.add("oculto");
+    pie.textContent = "Tus tareas se guardan en tu cuenta (" + nombre + ").";
+  } else {
+    botonCuenta.textContent = "Entrar";
+    botonCuenta.title = "Entrar con Google";
+    nota.textContent = "Entra con Google para ver tus tareas en el teléfono y en la laptop.";
+    nota.classList.remove("oculto");
+    pie.textContent = "Sin cuenta: las tareas solo están en este dispositivo.";
+  }
+}
 
-  entrada.addEventListener("input", function () {
-    anadir.disabled = entrada.value.trim() === "";
-  });
+botonCuenta.addEventListener("click", async () => {
+  if (!CONFIGURADO) return;
+  if (usuario) {
+    if (cerrarSesion) await cerrarSesion();
+    return;
+  }
+  try {
+    await iniciarSesionConGoogle();
+  } catch (e) {
+    mostrar("No pude entrar con Google. Inténtalo otra vez.");
+  }
+});
 
-  botonSincronizar.addEventListener("click", function () {
-    mostrar("Recargando...");
-    setTimeout(function () { location.reload(); }, 150);
-  });
-
-  cargar();
+/* ------------------------------------------------------------------
+   6) Añadir tareas
+------------------------------------------------------------------ */
+formulario.addEventListener("submit", (evento) => {
+  evento.preventDefault();
+  const limpio = entrada.value.trim();
+  if (!limpio) return;
+  tareas.push({ id: nuevoId(), texto: limpio, hecha: false });
+  entrada.value = "";
+  anadir.disabled = true;
+  guardar();
   pintar();
-})();
+  entrada.focus();
+});
+
+entrada.addEventListener("input", () => {
+  anadir.disabled = entrada.value.trim() === "";
+});
+
+botonRecargar.addEventListener("click", () => {
+  mostrar("Recargando...");
+  setTimeout(() => location.reload(), 150);
+});
+
+/* ------------------------------------------------------------------
+   7) Firebase: cuenta de Google y base de datos
+------------------------------------------------------------------ */
+let iniciarSesionConGoogle = async () => {
+  mostrar("Falta configurar Firebase.");
+};
+
+async function prepararFirebase() {
+  const [appMod, authMod, dbMod] = await Promise.all([
+    import(FUENTE_APP),
+    import(FUENTE_AUTH),
+    import(FUENTE_DB)
+  ]);
+
+  const app = appMod.initializeApp(CONFIG_FIREBASE);
+  const auth = authMod.getAuth(app);
+  const db = dbMod.getFirestore(app);
+  const proveedor = new authMod.GoogleAuthProvider();
+
+  const refDocumento = (uid) => dbMod.doc(db, "listas", uid);
+
+  const escribirEnNube = async (nuevasTareas) => {
+    if (!auth.currentUser) return;
+    escribiendo = true;
+    try {
+      await dbMod.setDoc(
+        refDocumento(auth.currentUser.uid),
+        { tareas: nuevasTareas, actualizado: dbMod.serverTimestamp() },
+        { merge: true }
+      );
+    } finally {
+      setTimeout(() => { escribiendo = false; }, 400);
+    }
+  };
+
+  guardarEnNube = escribirEnNube;
+  cerrarSesion = () => authMod.signOut(auth);
+  iniciarSesionConGoogle = async () => {
+    await authMod.signInWithPopup(auth, proveedor);
+  };
+
+  let dejarDeEscuchar = null;
+
+  authMod.onAuthStateChanged(auth, async (nuevoUsuario) => {
+    usuario = nuevoUsuario;
+
+    if (dejarDeEscuchar) {
+      dejarDeEscuchar();
+      dejarDeEscuchar = null;
+    }
+
+    if (!nuevoUsuario) {
+      pintarCuenta();
+      return;
+    }
+
+    // Al entrar: si la cuenta no tiene lista, se suben las tareas locales.
+    const referencia = refDocumento(nuevoUsuario.uid);
+    const instantanea = await dbMod.getDoc(referencia);
+    if (!instantanea.exists() && tareas.length) {
+      try { await escribirEnNube(tareas); } catch (e) { /* sin permiso o sin red */ }
+    }
+
+    dejarDeEscuchar = dbMod.onSnapshot(
+      referencia,
+      (documento) => {
+        if (escribiendo || !documento.exists()) return;
+        const datos = documento.data();
+        if (datos && Array.isArray(datos.tareas)) {
+          cambiarTareas(datos.tareas);
+        }
+      },
+      () => mostrar("No pude leer tus tareas de la cuenta.")
+    );
+
+    pintarCuenta();
+  });
+
+  pintarCuenta();
+}
+
+/* ------------------------------------------------------------------
+   8) Arranque
+------------------------------------------------------------------ */
+cargarLocal();
+pintar();
+
+if (CONFIGURADO) {
+  prepararFirebase().catch(() => {
+    nota.textContent = "No pude conectar con tu cuenta. Las tareas se guardan en este dispositivo.";
+    nota.classList.remove("oculto");
+    botonCuenta.classList.add("oculto");
+    pie.textContent = "Sin conexión con la cuenta.";
+  });
+} else {
+  pintarCuenta();
+}
 </script>
 </body>
 </html>
