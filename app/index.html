@@ -1,1 +1,269 @@
-Tus tareas se guardan en este dispositivo.
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1F6F5C">
+<title>Couple Missions</title>
+<style>
+  :root {
+    --verde: #1F6F5C;
+    --fondo: #FDFBFA;
+    --texto: #1C1B1F;
+    --gris: #7A7674;
+    --borde: #DAD5D2;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--fondo); color: var(--texto); }
+  body {
+    font-family: -apple-system, "Roboto", "Segoe UI", system-ui, sans-serif;
+    font-size: 17px;
+    min-height: 100vh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  header {
+    background: var(--verde);
+    color: #fff;
+    padding: 16px 20px;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: .2px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  header button {
+    background: transparent;
+    border: 0;
+    color: #fff;
+    font-size: 15px;
+    padding: 6px 10px;
+    border-radius: 20px;
+    cursor: pointer;
+  }
+  header button:active { background: rgba(255,255,255,.18); }
+  main { padding: 16px; max-width: 640px; margin: 0 auto; }
+  .alta { display: flex; gap: 8px; align-items: stretch; }
+  .alta input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    padding: 14px;
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--texto);
+  }
+  .alta input:focus { outline: 2px solid var(--verde); outline-offset: 1px; }
+  .alta button {
+    font: inherit;
+    font-weight: 600;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--verde);
+    color: #fff;
+    cursor: pointer;
+  }
+  .alta button:disabled { background: #CFCBC8; color: #fff; }
+  ul { list-style: none; margin: 18px 0 0; padding: 0; }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 4px;
+    border-bottom: 1px solid var(--borde);
+    background: transparent;
+  }
+  li .marca {
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--verde);
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+    position: relative;
+  }
+  li.hecha .marca { background: var(--verde); }
+  li.hecha .marca::after {
+    content: "";
+    position: absolute;
+    left: 7px;
+    top: 3px;
+    width: 6px;
+    height: 12px;
+    border: 2px solid #fff;
+    border-top: 0;
+    border-left: 0;
+    transform: rotate(45deg);
+  }
+  li .texto { flex: 1; word-break: break-word; }
+  li.hecha .texto { text-decoration: line-through; color: var(--gris); }
+  li .borrar {
+    flex: 0 0 auto;
+    border: 0;
+    background: transparent;
+    color: #A6463C;
+    font-size: 20px;
+    line-height: 1;
+    padding: 8px 10px;
+    cursor: pointer;
+    border-radius: 8px;
+  }
+  li .borrar:active { background: #F3E7E5; }
+  .vacio { color: var(--gris); padding: 28px 4px; }
+  .pie { text-align: center; color: var(--gris); font-size: 13px; padding: 24px 0 32px; }
+  .aviso {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    background: #32302E;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 22px;
+    font-size: 15px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s;
+    max-width: 90vw;
+    text-align: center;
+  }
+  .aviso.visible { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <span>Couple Missions</span>
+  <button id="sincronizar" title="Recargar">Recargar</button>
+</header>
+
+<main>
+  <form class="alta" id="formulario">
+    <input id="entrada" type="text" placeholder="Nueva tarea" autocomplete="off" enterkeyhint="done">
+    <button id="anadir" type="submit" disabled>Añadir</button>
+  </form>
+
+  <ul id="lista"></ul>
+  <p class="vacio" id="vacio">No tienes tareas. Escribe una arriba y pulsa Añadir.</p>
+  <p class="pie">Tus tareas se guardan en este dispositivo.</p>
+</main>
+
+<div class="aviso" id="aviso"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var CLAVE = "couple-missions-tareas-v1";
+  var lista = document.getElementById("lista");
+  var vacio = document.getElementById("vacio");
+  var entrada = document.getElementById("entrada");
+  var anadir = document.getElementById("anadir");
+  var formulario = document.getElementById("formulario");
+  var botonSincronizar = document.getElementById("sincronizar");
+  var aviso = document.getElementById("aviso");
+  var tareas = [];
+
+  function cargar() {
+    try {
+      var crudo = localStorage.getItem(CLAVE);
+      var datos = crudo ? JSON.parse(crudo) : [];
+      tareas = Array.isArray(datos) ? datos.filter(function (t) {
+        return t && typeof t.texto === "string";
+      }) : [];
+    } catch (e) {
+      tareas = [];
+    }
+  }
+
+  function guardar() {
+    try {
+      localStorage.setItem(CLAVE, JSON.stringify(tareas));
+    } catch (e) {
+      mostrar("No pude guardar en el dispositivo.");
+    }
+  }
+
+  function mostrar(texto) {
+    aviso.textContent = texto;
+    aviso.classList.add("visible");
+    setTimeout(function () { aviso.classList.remove("visible"); }, 2200);
+  }
+
+  function nuevoId() {
+    var mayor = 0;
+    tareas.forEach(function (t) { if (t.id > mayor) { mayor = t.id; } });
+    return mayor + 1;
+  }
+
+  function pintar() {
+    lista.innerHTML = "";
+    tareas.forEach(function (tarea) {
+      var fila = document.createElement("li");
+      if (tarea.hecha) { fila.className = "hecha"; }
+
+      var marca = document.createElement("button");
+      marca.className = "marca";
+      marca.type = "button";
+      marca.setAttribute("aria-label", tarea.hecha ? "Marcar como pendiente" : "Marcar como hecha");
+      marca.addEventListener("click", function () {
+        tarea.hecha = !tarea.hecha;
+        guardar();
+        pintar();
+      });
+
+      var texto = document.createElement("span");
+      texto.className = "texto";
+      texto.textContent = tarea.texto;
+
+      var borrar = document.createElement("button");
+      borrar.className = "borrar";
+      borrar.type = "button";
+      borrar.textContent = "\u00D7";
+      borrar.setAttribute("aria-label", "Borrar tarea");
+      borrar.addEventListener("click", function () {
+        tareas = tareas.filter(function (t) { return t.id !== tarea.id; });
+        guardar();
+        pintar();
+      });
+
+      fila.appendChild(marca);
+      fila.appendChild(texto);
+      fila.appendChild(borrar);
+      lista.appendChild(fila);
+    });
+    vacio.style.display = tareas.length ? "none" : "block";
+  }
+
+  formulario.addEventListener("submit", function (evento) {
+    evento.preventDefault();
+    var limpio = entrada.value.trim();
+    if (!limpio) { return; }
+    tareas.push({ id: nuevoId(), texto: limpio, hecha: false });
+    entrada.value = "";
+    anadir.disabled = true;
+    guardar();
+    pintar();
+    entrada.focus();
+  });
+
+  entrada.addEventListener("input", function () {
+    anadir.disabled = entrada.value.trim() === "";
+  });
+
+  botonSincronizar.addEventListener("click", function () {
+    mostrar("Recargando...");
+    setTimeout(function () { location.reload(); }, 150);
+  });
+
+  cargar();
+  pintar();
+})();
+</script>
+</body>
+</html>
