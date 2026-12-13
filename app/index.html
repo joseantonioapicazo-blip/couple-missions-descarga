@@ -146,6 +146,131 @@
     text-align: center;
   }
   .aviso.visible { opacity: 1; }
+  .acceso {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: #fff;
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 18px;
+  }
+  .acceso p { margin: 0 0 4px; font-size: 15px; line-height: 1.4; color: #4A4644; }
+  .acceso input {
+    font: inherit;
+    padding: 12px;
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--texto);
+    width: 100%;
+  }
+  .acceso input:focus { outline: 2px solid var(--verde); outline-offset: 1px; }
+  .acceso .botones { display: flex; gap: 8px; }
+  .acceso .botones button {
+    font: inherit;
+    font-weight: 600;
+    padding: 12px;
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+    flex: 1;
+  }
+  .acceso .botones button[type="submit"] { background: var(--verde); color: #fff; }
+  .acceso .botones button[type="button"] { background: #F1EDEA; color: var(--texto); }
+  .acceso .botones button:disabled { opacity: .6; }
+  .acceso .enlace {
+    background: transparent;
+    border: 0;
+    color: var(--verde);
+    font: inherit;
+    font-size: 14px;
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 6px 0 0;
+  }
+  .avatar-btn {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--verde);
+    font-weight: 700;
+    font-size: 15px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+  .avatar-btn img { width: 100%; height: 100%; object-fit: cover; }
+  .avatar {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+    background: #E3EEEA;
+    color: var(--verde);
+    font-weight: 700;
+    font-size: 22px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .perfil {
+    background: #fff;
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 18px;
+  }
+  .perfil-cabeza { display: flex; align-items: center; gap: 12px; }
+  .perfil-datos { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .perfil-datos strong { font-size: 18px; }
+  .perfil-datos span { font-size: 14px; color: var(--gris); word-break: break-all; }
+  .chip {
+    align-self: flex-start;
+    margin-top: 6px;
+    background: #E3EEEA;
+    color: var(--verde);
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .datos { display: flex; gap: 8px; margin: 16px 0 8px; }
+  .dato { flex: 1; background: #F7F4F2; border-radius: 10px; padding: 10px; text-align: center; }
+  .dato span { display: block; font-size: 12px; color: var(--gris); }
+  .dato b { font-size: 20px; }
+  .detalle { margin: 6px 0 0; font-size: 14px; color: #4A4644; word-break: break-all; }
+  .detalle b { color: var(--texto); }
+  .perfil .botones { display: flex; gap: 8px; margin-top: 14px; }
+  .perfil .botones button {
+    flex: 1;
+    font: inherit;
+    font-weight: 600;
+    padding: 12px;
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+    background: #F1EDEA;
+    color: var(--texto);
+  }
+  .perfil .botones button.peligro { background: #F3E7E5; color: #A6463C; }
+  .sesion {
+    background: #fff;
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 18px;
+    font-size: 14px;
+    line-height: 1.4;
+    color: #4A4644;
+  }
+  .sesion p { margin: 0; }
+  .sesion b { color: var(--texto); }
+  .sesion .enlace { margin-top: 4px; }
   .oculto { display: none !important; }
 </style>
 </head>
@@ -154,11 +279,56 @@
   <span class="titulo">Couple Missions</span>
   <div class="derecha">
     <button id="recargar" title="Volver a cargar la página">Recargar</button>
+    <button id="perfilBtn" class="avatar-btn oculto" aria-label="Tu perfil"></button>
     <button id="cuenta" class="solido oculto">Entrar</button>
   </div>
 </header>
 
 <main>
+  <div class="sesion oculto" id="sesionPrevia">
+    <p id="sesionTexto"></p>
+    <button id="olvidarCuenta" class="enlace" type="button">No es mi cuenta</button>
+  </div>
+
+  <section class="perfil oculto" id="perfil">
+    <div class="perfil-cabeza">
+      <div class="avatar" id="perfilAvatar"></div>
+      <div class="perfil-datos">
+        <strong id="perfilNombre">Cuenta</strong>
+        <span id="perfilCorreo"></span>
+        <span class="chip" id="perfilMetodo"></span>
+      </div>
+    </div>
+
+    <div class="datos">
+      <div class="dato"><span>Tareas</span><b id="datoTotal">0</b></div>
+      <div class="dato"><span>Hechas</span><b id="datoHechas">0</b></div>
+      <div class="dato"><span>Pendientes</span><b id="datoPendientes">0</b></div>
+    </div>
+
+    <p class="detalle"><b>Cuenta creada:</b> <span id="perfilCreada">—</span></p>
+    <p class="detalle"><b>Último acceso:</b> <span id="perfilUltimo">—</span></p>
+    <p class="detalle"><b>Estás dentro en:</b> <span id="perfilDonde">este dispositivo</span></p>
+    <p class="detalle"><b>ID:</b> <span id="perfilId">—</span></p>
+
+    <div class="botones">
+      <button id="cerrarPerfil" type="button">Cerrar</button>
+      <button id="salir" class="peligro" type="button">Salir de la cuenta</button>
+    </div>
+  </section>
+
+  <form class="acceso oculto" id="acceso">
+    <p>Entra para ver tus tareas en el teléfono y en la laptop.</p>
+    <p>¿Ya tienes cuenta? Escribe tu correo y contraseña y pulsa Entrar. Si el correo no tiene cuenta, la app te lo dice.</p>
+    <input id="correo" type="email" placeholder="Correo" autocomplete="username" inputmode="email">
+    <input id="clave" type="password" placeholder="Contraseña" autocomplete="current-password">
+    <div class="botones">
+      <button id="entrarClave" type="submit">Entrar</button>
+      <button id="crearCuenta" type="button">Crear cuenta</button>
+    </div>
+    <button id="entrarGoogle" class="enlace" type="button">Entrar con Google</button>
+  </form>
+
   <form class="alta" id="formulario">
     <input id="entrada" type="text" placeholder="Nueva tarea" autocomplete="off" enterkeyhint="done">
     <button id="anadir" type="submit" disabled>Añadir</button>
@@ -210,11 +380,38 @@ const botonCuenta = document.getElementById("cuenta");
 const nota = document.getElementById("nota");
 const pie = document.getElementById("pie");
 const aviso = document.getElementById("aviso");
+const panelAcceso = document.getElementById("acceso");
+const correo = document.getElementById("correo");
+const clave = document.getElementById("clave");
+const botonEntrarClave = document.getElementById("entrarClave");
+const botonCrearCuenta = document.getElementById("crearCuenta");
+const botonGoogle = document.getElementById("entrarGoogle");
+const botonPerfil = document.getElementById("perfilBtn");
+const panelPerfil = document.getElementById("perfil");
+const perfilAvatar = document.getElementById("perfilAvatar");
+const perfilNombre = document.getElementById("perfilNombre");
+const perfilCorreo = document.getElementById("perfilCorreo");
+const perfilMetodo = document.getElementById("perfilMetodo");
+const perfilCreada = document.getElementById("perfilCreada");
+const perfilUltimo = document.getElementById("perfilUltimo");
+const perfilDonde = document.getElementById("perfilDonde");
+const perfilId = document.getElementById("perfilId");
+const datoTotal = document.getElementById("datoTotal");
+const datoHechas = document.getElementById("datoHechas");
+const datoPendientes = document.getElementById("datoPendientes");
+const botonCerrarPerfil = document.getElementById("cerrarPerfil");
+const botonSalir = document.getElementById("salir");
+const sesionPrevia = document.getElementById("sesionPrevia");
+const sesionTexto = document.getElementById("sesionTexto");
+const botonOlvidar = document.getElementById("olvidarCuenta");
 
 let tareas = [];
 let usuario = null;
 let guardarEnNube = null;   // función para escribir en la base de datos
 let cerrarSesion = null;    // función para salir de la cuenta
+let escribirEnNube = null;  // (sin usar fuera de Firebase)
+let iniciarConClave = null;
+let crearConClave = null;
 let escribiendo = false;    // evita bucles con la escucha de cambios
 
 /* ------------------------------------------------------------------
@@ -298,6 +495,7 @@ function pintar() {
     lista.appendChild(fila);
   });
   vacio.style.display = tareas.length ? "none" : "block";
+  pintarPerfil();
 }
 
 function cambiarTareas(nuevas) {
@@ -307,13 +505,110 @@ function cambiarTareas(nuevas) {
 }
 
 /* ------------------------------------------------------------------
-   5) Interfaz de la cuenta
+   5) Interfaz de la cuenta y perfil
 ------------------------------------------------------------------ */
+const CLAVE_CUENTA = "couple-missions-ultima-cuenta-v1";
+
+function iniciales(nombre, correo) {
+  const base = (nombre || correo || "?").trim();
+  const partes = base.split("@")[0].split(/[\s._-]+/).filter(Boolean);
+  if (partes.length >= 2) return (partes[0][0] + partes[1][0]).toUpperCase();
+  return base.slice(0, 2).toUpperCase();
+}
+
+function ponerAvatar(elemento, cuenta) {
+  elemento.innerHTML = "";
+  if (cuenta && cuenta.photoURL) {
+    const imagen = document.createElement("img");
+    imagen.src = cuenta.photoURL;
+    imagen.alt = "";
+    imagen.referrerPolicy = "no-referrer";
+    imagen.addEventListener("error", () => {
+      elemento.textContent = iniciales(cuenta.displayName, cuenta.email);
+    });
+    elemento.appendChild(imagen);
+  } else if (cuenta) {
+    elemento.textContent = iniciales(cuenta.displayName, cuenta.email);
+  }
+}
+
+function fechaBonita(valor) {
+  if (!valor) return "—";
+  const fecha = new Date(valor);
+  if (isNaN(fecha.getTime())) return "—";
+  return fecha.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+}
+
+function guardarUltimaCuenta(cuenta) {
+  try {
+    localStorage.setItem(CLAVE_CUENTA, JSON.stringify({
+      correo: cuenta.email || "",
+      nombre: cuenta.displayName || "",
+      cuando: new Date().toISOString()
+    }));
+  } catch (e) { /* sin espacio */ }
+}
+
+function leerUltimaCuenta() {
+  try {
+    return JSON.parse(localStorage.getItem(CLAVE_CUENTA) || "null");
+  } catch (e) {
+    return null;
+  }
+}
+
+function pintarSesionPrevia() {
+  if (!CONFIGURADO || usuario) {
+    sesionPrevia.classList.add("oculto");
+    return;
+  }
+  const previa = leerUltimaCuenta();
+  if (!previa || !previa.correo) {
+    sesionPrevia.classList.add("oculto");
+    return;
+  }
+  sesionTexto.innerHTML = "";
+  sesionTexto.appendChild(document.createTextNode("En este dispositivo ya entró la cuenta "));
+  const correoFuerte = document.createElement("b");
+  correoFuerte.textContent = previa.correo;
+  sesionTexto.appendChild(correoFuerte);
+  sesionTexto.appendChild(document.createTextNode(
+    " (última vez: " + fechaBonita(previa.cuando) + "). Escribe tu contraseña y pulsa Entrar para volver a usarla."
+  ));
+  sesionPrevia.classList.remove("oculto");
+}
+
+function pintarPerfil() {
+  const total = tareas.length;
+  const hechas = tareas.filter((t) => t.hecha).length;
+  datoTotal.textContent = total;
+  datoHechas.textContent = hechas;
+  datoPendientes.textContent = total - hechas;
+
+  if (!usuario) return;
+
+  ponerAvatar(perfilAvatar, usuario);
+  perfilNombre.textContent = usuario.displayName || "Sin nombre";
+  perfilCorreo.textContent = usuario.email || "Sin correo";
+
+  const google = (usuario.providerData || []).some((p) => p && p.providerId === "google.com");
+  perfilMetodo.textContent = google ? "Cuenta de Google" : "Correo y contraseña";
+  perfilMetodo.classList.remove("oculto");
+
+  perfilCreada.textContent = fechaBonita(usuario.metadata && usuario.metadata.creationTime);
+  perfilUltimo.textContent = fechaBonita(usuario.metadata && usuario.metadata.lastSignInTime);
+  perfilDonde.textContent = "este dispositivo y cualquier otro con la misma cuenta";
+  perfilId.textContent = usuario.uid;
+}
+
 function pintarCuenta() {
   botonCuenta.classList.remove("oculto");
 
   if (!CONFIGURADO) {
     botonCuenta.classList.add("oculto");
+    botonPerfil.classList.add("oculto");
+    panelPerfil.classList.add("oculto");
+    sesionPrevia.classList.add("oculto");
     nota.classList.add("oculto");
     pie.textContent = "Tus tareas se guardan en este dispositivo.";
     return;
@@ -321,18 +616,104 @@ function pintarCuenta() {
 
   if (usuario) {
     const nombre = usuario.displayName || usuario.email || "tu cuenta";
-    botonCuenta.textContent = "Salir";
-    botonCuenta.title = "Cuenta: " + nombre;
+    botonCuenta.classList.add("oculto");
+    botonPerfil.classList.remove("oculto");
+    botonPerfil.title = "Perfil de " + nombre;
+    ponerAvatar(botonPerfil, usuario);
     nota.classList.add("oculto");
+    panelAcceso.classList.add("oculto");
     pie.textContent = "Tus tareas se guardan en tu cuenta (" + nombre + ").";
+    guardarUltimaCuenta(usuario);
+    pintarPerfil();
   } else {
+    botonPerfil.classList.add("oculto");
+    panelPerfil.classList.add("oculto");
     botonCuenta.textContent = "Entrar";
-    botonCuenta.title = "Entrar con Google";
-    nota.textContent = "Entra con Google para ver tus tareas en el teléfono y en la laptop.";
-    nota.classList.remove("oculto");
+    botonCuenta.title = "Entrar en tu cuenta";
+    panelAcceso.classList.remove("oculto");
+    nota.classList.add("oculto");
     pie.textContent = "Sin cuenta: las tareas solo están en este dispositivo.";
   }
+
+  pintarSesionPrevia();
 }
+
+function textoDeError(e) {
+  const codigo = (e && e.code) || "";
+  if (codigo === "auth/invalid-email") return "Ese correo no es válido.";
+  if (codigo === "auth/missing-password") return "Escribe la contraseña.";
+  if (codigo === "auth/wrong-password" || codigo === "auth/invalid-credential" || codigo === "auth/invalid-login-credentials") return "Correo o contraseña incorrectos.";
+  if (codigo === "auth/user-not-found") return "No hay cuenta con ese correo. Pulsa Crear cuenta.";
+  if (codigo === "auth/email-already-in-use") return "Ese correo ya tiene cuenta. Pulsa Entrar.";
+  if (codigo === "auth/weak-password") return "La contraseña necesita 6 letras o más.";
+  if (codigo === "auth/too-many-requests") return "Demasiados intentos. Espera un poco.";
+  if (codigo === "auth/network-request-failed") return "Sin internet. Inténtalo otra vez.";
+  if (codigo === "auth/operation-not-allowed") return "Falta activar el correo y la contraseña en Firebase.";
+  return "No pude entrar. Inténtalo otra vez.";
+}
+
+async function entrarConClave() {
+  const correoTexto = correo.value.trim();
+  const claveTexto = clave.value;
+  if (!correoTexto || !claveTexto) {
+    mostrar("Escribe el correo y la contraseña.");
+    return;
+  }
+  if (!iniciarConClave) {
+    mostrar("Falta configurar Firebase.");
+    return;
+  }
+  botonEntrarClave.disabled = true;
+  try {
+    await iniciarConClave(correoTexto, claveTexto);
+    clave.value = "";
+    mostrar("Ya estás dentro.");
+  } catch (e) {
+    mostrar(textoDeError(e));
+  } finally {
+    botonEntrarClave.disabled = false;
+  }
+}
+
+async function crearCuentaConClave() {
+  const correoTexto = correo.value.trim();
+  const claveTexto = clave.value;
+  if (!correoTexto || !claveTexto) {
+    mostrar("Escribe el correo y una contraseña nueva.");
+    return;
+  }
+  if (!crearConClave) {
+    mostrar("Falta configurar Firebase.");
+    return;
+  }
+  botonCrearCuenta.disabled = true;
+  try {
+    await crearConClave(correoTexto, claveTexto);
+    clave.value = "";
+    mostrar("Cuenta creada. Tus tareas ya van a tu cuenta.");
+  } catch (e) {
+    mostrar(textoDeError(e));
+  } finally {
+    botonCrearCuenta.disabled = false;
+  }
+}
+
+panelAcceso.addEventListener("submit", (evento) => {
+  evento.preventDefault();
+  entrarConClave();
+});
+
+botonCrearCuenta.addEventListener("click", () => {
+  crearCuentaConClave();
+});
+
+botonGoogle.addEventListener("click", async () => {
+  try {
+    await iniciarSesionConGoogle();
+  } catch (e) {
+    mostrar(textoDeError(e));
+  }
+});
 
 botonCuenta.addEventListener("click", async () => {
   if (!CONFIGURADO) return;
@@ -340,11 +721,32 @@ botonCuenta.addEventListener("click", async () => {
     if (cerrarSesion) await cerrarSesion();
     return;
   }
-  try {
-    await iniciarSesionConGoogle();
-  } catch (e) {
-    mostrar("No pude entrar con Google. Inténtalo otra vez.");
+  panelAcceso.classList.remove("oculto");
+  correo.focus();
+});
+
+botonPerfil.addEventListener("click", () => {
+  if (!usuario) return;
+  panelPerfil.classList.toggle("oculto");
+  if (!panelPerfil.classList.contains("oculto")) {
+    pintarPerfil();
+    panelPerfil.scrollIntoView({ behavior: "smooth", block: "start" });
   }
+});
+
+botonCerrarPerfil.addEventListener("click", () => {
+  panelPerfil.classList.add("oculto");
+});
+
+botonSalir.addEventListener("click", async () => {
+  panelPerfil.classList.add("oculto");
+  if (cerrarSesion) await cerrarSesion();
+});
+
+botonOlvidar.addEventListener("click", () => {
+  try { localStorage.removeItem(CLAVE_CUENTA); } catch (e) { /* nada */ }
+  pintarSesionPrevia();
+  mostrar("Cuenta olvidada en este dispositivo.");
 });
 
 /* ------------------------------------------------------------------
@@ -411,6 +813,10 @@ async function prepararFirebase() {
   iniciarSesionConGoogle = async () => {
     await authMod.signInWithPopup(auth, proveedor);
   };
+  iniciarConClave = (correoTexto, claveTexto) =>
+    authMod.signInWithEmailAndPassword(auth, correoTexto, claveTexto);
+  crearConClave = (correoTexto, claveTexto) =>
+    authMod.createUserWithEmailAndPassword(auth, correoTexto, claveTexto);
 
   let dejarDeEscuchar = null;
 
