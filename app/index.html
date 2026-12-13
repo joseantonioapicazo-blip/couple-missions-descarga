@@ -180,6 +180,7 @@
   .acceso .botones button[type="submit"] { background: var(--verde); color: #fff; }
   .acceso .botones button[type="button"] { background: #F1EDEA; color: var(--texto); }
   .acceso .botones button:disabled { opacity: .6; }
+  .acceso .nota { margin: 10px 0 0; }
   .acceso .enlace {
     background: transparent;
     border: 0;
@@ -327,6 +328,7 @@
       <button id="crearCuenta" type="button">Crear cuenta</button>
     </div>
     <button id="entrarGoogle" class="enlace" type="button">Entrar con Google</button>
+    <p class="nota oculto" id="notaGoogle">Google no deja entrar dentro de esta app. Usa tu correo y contraseña aquí arriba. Con Google, entra desde el navegador del teléfono.</p>
   </form>
 
   <form class="alta" id="formulario">
@@ -402,8 +404,14 @@ const datoPendientes = document.getElementById("datoPendientes");
 const botonCerrarPerfil = document.getElementById("cerrarPerfil");
 const botonSalir = document.getElementById("salir");
 const sesionPrevia = document.getElementById("sesionPrevia");
+const notaGoogle = document.getElementById("notaGoogle");
 const sesionTexto = document.getElementById("sesionTexto");
 const botonOlvidar = document.getElementById("olvidarCuenta");
+
+/* Dentro de la app de Android la página vive en una ventana de WebView:
+   el usuario del navegador lleva "; wv)". Google bloquea su acceso ahí. */
+const enApp = /; wv\)|CoupleMissions/.test(navigator.userAgent);
+if (enApp) notaGoogle.classList.remove("oculto");
 
 let tareas = [];
 let usuario = null;
@@ -708,6 +716,10 @@ botonCrearCuenta.addEventListener("click", () => {
 });
 
 botonGoogle.addEventListener("click", async () => {
+  if (enApp) {
+    mostrar("Google no deja entrar en la app. Usa correo y contraseña.");
+    return;
+  }
   try {
     await iniciarSesionConGoogle();
   } catch (e) {
