@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Descargar Couple Missions</title>
+<meta name="description" content="Descarga la app Couple Missions para Android.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>">
+<style>
+  :root {
+    --fondo: #0f1117;
+    --tarjeta: #181b24;
+    --borde: #2a2f3d;
+    --texto: #eef1f7;
+    --suave: #99a1b3;
+    --acento: #e8638a;
+    --acento2: #8a63e8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 20% 0%, #23182a 0%, var(--fondo) 55%);
+    color: var(--texto);
+  }
+  main {
+    width: 100%;
+    max-width: 460px;
+    background: var(--tarjeta);
+    border: 1px solid var(--borde);
+    border-radius: 22px;
+    padding: 32px 24px;
+    text-align: center;
+  }
+  .icono {
+    width: 82px;
+    height: 82px;
+    margin: 0 auto 20px;
+    border-radius: 22px;
+    display: grid;
+    place-items: center;
+    font-size: 40px;
+    background: linear-gradient(135deg, var(--acento), var(--acento2));
+  }
+  h1 { margin: 0 0 8px; font-size: 26px; letter-spacing: -0.4px; }
+  .lema { margin: 0 0 26px; color: var(--suave); font-size: 15px; line-height: 1.5; }
+  .boton {
+    display: block;
+    width: 100%;
+    padding: 16px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--acento), var(--acento2));
+    color: #fff;
+    font-size: 17px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform .12s ease, filter .12s ease;
+  }
+  .boton:hover { filter: brightness(1.08); }
+  .boton:active { transform: scale(.985); }
+  .boton.secundario {
+    background: transparent;
+    border: 1px solid var(--borde);
+    color: var(--suave);
+    font-size: 14px;
+    font-weight: 500;
+    padding: 12px;
+  }
+  .datos {
+    margin: 18px 0 22px;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: var(--suave);
+  }
+  .datos span {
+    background: #10131b;
+    border: 1px solid var(--borde);
+    border-radius: 999px;
+    padding: 5px 11px;
+  }
+  .nota {
+    margin: 22px 0 0;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--suave);
+    text-align: left;
+    border-top: 1px solid var(--borde);
+    padding-top: 18px;
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="icono">📋</div>
+  <h1>Couple Missions</h1>
+  <p class="lema">Lista de tareas para Android.<br>Descarga el APK e instálalo en tu teléfono.</p>
+
+  <a class="boton" id="descarga" href="https://github.com/joseantonioapicazo-blip/mis-tareas/releases/latest">Descargar APK</a>
+  <div class="datos" id="datos"></div>
+  <a class="boton secundario" href="https://github.com/joseantonioapicazo-blip/mis-tareas/releases">Ver todas las versiones</a>
+
+  <p class="nota">
+    <strong>Cómo instalar:</strong><br>
+    1. Toca el botón y espera la descarga.<br>
+    2. Abre el archivo APK.<br>
+    3. Si Android lo pide, permite «Instalar apps desconocidas» para tu navegador.<br>
+    4. Instala. La app se actualiza sola en versiones nuevas.
+  </p>
+</main>
+
+<script>
+  const REPO = "joseantonioapicazo-blip/mis-tareas";
+  const boton = document.getElementById("descarga");
+  const datos = document.getElementById("datos");
+
+  function peso(bytes) {
+    return (bytes / 1048576).toFixed(1).replace(".", ",") + " MB";
+  }
+
+  fetch(`https://api.github.com/repos/${REPO}/releases/latest`)
+    .then((r) => (r.ok ? r.json() : Promise.reject()))
+    .then((rel) => {
+      const apk = (rel.assets || []).find((a) => a.name.toLowerCase().endsWith(".apk"));
+      if (!apk) return;
+      boton.href = apk.browser_download_url;
+      datos.innerHTML =
+        `<span>Versión ${rel.tag_name.replace(/^v/, "")}</span>` +
+        `<span>${peso(apk.size)}</span>` +
+        `<span>${new Date(rel.published_at).toLocaleDateString("es-ES")}</span>`;
+    })
+    .catch(() => {
+      datos.innerHTML = `<span>Versión más reciente en GitHub</span>`;
+    });
+</script>
+</body>
+</html>
